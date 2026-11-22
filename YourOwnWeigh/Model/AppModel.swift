@@ -14,6 +14,8 @@ final class AppModel {
     }
 
     static let refreshTaskIdentifier = "yourownweigh.refresh"
+    /// One instance for the app, background refresh and Shortcuts, so they share a store.
+    static let shared = AppModel()
 
     let container: ModelContainer
     let health = HealthExporter()

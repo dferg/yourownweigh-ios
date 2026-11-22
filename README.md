@@ -49,6 +49,11 @@ grants it time. Background refresh is decided by iOS and is not prompt or
 guaranteed, and Health cannot be written while the device is locked. Readings
 that could not be written are written at the next sync.
 
+To get a weigh-in into Health without opening this app, use the **Sync Weigh-Ins**
+action it adds to Shortcuts. In Shortcuts › Automation, create one that runs it
+"When Health is opened" (or any other app you look at your weight in), set to Run
+Immediately. The phone is unlocked at that moment, so the write succeeds.
+
 A normal sync re-reads the last two weeks, which is also how deletions on the
 server are noticed. **Settings › Reload All Readings** re-reads everything.
 
