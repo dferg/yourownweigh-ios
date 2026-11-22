@@ -1,0 +1,4 @@
+// Your Apple developer team ID (Xcode › Settings › Accounts, or the Membership
+// page of developer.apple.com) and a reverse-domain prefix you control.
+DEVELOPMENT_TEAM = ABCDE12345
+BUNDLE_ID_PREFIX = com.yourname
