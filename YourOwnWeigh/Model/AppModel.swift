@@ -1,3 +1,4 @@
+import OSLog
 import BackgroundTasks
 import Foundation
 import HealthKit
@@ -27,6 +28,8 @@ final class AppModel {
     private(set) var syncState = SyncState.idle
     /// Why some readings are not in Health yet, when there is a reason to show.
     private(set) var healthNote: String?
+    private(set) var pushState = PushState.unknown
+    @ObservationIgnored private var pushToken: String?
 
     var unit: WeightUnit { didSet { defaults.set(unit.rawValue, forKey: Key.unit) } }
     var healthEnabled: Bool { didSet { defaults.set(healthEnabled, forKey: Key.healthEnabled) } }
@@ -99,10 +102,18 @@ final class AppModel {
         defaults.set(certificates.map(\.der), forKey: Key.certificates)
         if changed { clearStore() }
         Task { await sync(full: true) }
+        Task { await registerForPush() }
     }
 
     /// Forgets the server and the cached readings. Health data stays where it is.
     func disconnect() {
+        if let server, let person, let pushToken, let password = Keychain.password(for: server) {
+            let client = APIClient(configuration: ServerConfiguration(
+                baseURL: server, password: password, trustedRoots: certificates.map(\.der)
+            ))
+            Task { try? await client.removePushDevice(personID: person.id, token: pushToken) }
+        }
+        pushState = .unknown
         if let server { Keychain.removePassword(for: server) }
         server = nil
         person = nil
@@ -261,6 +272,38 @@ final class AppModel {
                 HealthPlan.syncIdentifier(namespace: namespace, readingID: $0.id, quantity: quantity)
             }
             try? await health.delete(identifiers, of: quantity)
+        }
+    }
+
+    // MARK: Push wake-up
+
+    func pushTokenChanged(_ token: String?) async {
+        pushToken = token
+        if token == nil { pushState = .deviceUnavailable }
+        await registerForPush()
+    }
+
+    /// Tells the server where to send the wake-up. Repeated on every launch and
+    /// after connecting: the server forgets devices it has not heard from.
+    func registerForPush() async {
+        guard let server, let person, let pushToken, let topic = Bundle.main.bundleIdentifier,
+              let password = Keychain.password(for: server) else { return }
+        let client = APIClient(configuration: ServerConfiguration(
+            baseURL: server, password: password, trustedRoots: certificates.map(\.der)
+        ))
+        do {
+            let enabled = try await client.registerPushDevice(
+                personID: person.id, token: pushToken, topic: topic, environment: .current
+            )
+            pushState = enabled ? .enabled : .serverHasNoKey
+        } catch {
+            Logger(subsystem: "yourownweigh", category: "push")
+                .error("Push registration failed: \(String(describing: error), privacy: .public)")
+            switch error {
+            // An older server answers this path with "not found" or its login redirect.
+            case .unsupportedServer, .unexpectedResponse: pushState = .serverUnsupported
+            default: pushState = .failed(error.message)
+            }
         }
     }
 

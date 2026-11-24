@@ -2,4 +2,7 @@
 // Local.xcconfig.example to Local.xcconfig and fill it in.
 BUNDLE_ID_PREFIX = com.example
 DEVELOPMENT_TEAM =
+// Push wake-up: Xcode builds use Apple's sandbox push service, release builds the real one.
+APS_ENVIRONMENT = development
+APS_ENVIRONMENT[config=Release] = production
 #include? "Local.xcconfig"

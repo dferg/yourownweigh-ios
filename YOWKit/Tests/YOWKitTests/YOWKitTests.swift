@@ -37,6 +37,25 @@ let readingJSON = """
 """
 
 @Suite(.serialized) struct APIClientTests {
+    @Test func registersAndRemovesAPushDevice() async throws {
+        let token = String(repeating: "ab", count: 32)
+        let enabled = try await client { _ in (200, #"{"push":"enabled"}"#) }
+            .registerPushDevice(personID: 17, token: token, topic: "com.example.app", environment: .development)
+        #expect(enabled)
+        let request = try #require(StubProtocol.requests.first)
+        #expect(request.httpMethod == "PUT")
+        #expect(request.url?.path() == "/api/users/17/push-devices/\(token)")
+        let unavailable = try await client { _ in (200, #"{"push":"unavailable"}"#) }
+            .registerPushDevice(personID: 17, token: token, topic: "com.example.app", environment: .production)
+        #expect(!unavailable)
+        await #expect(throws: APIError.unsupportedServer) {
+            _ = try await client { _ in (404, "Not Found") }
+                .registerPushDevice(personID: 17, token: token, topic: "com.example.app", environment: .development)
+        }
+        try await client { _ in (200, #"{"push":"removed"}"#) }.removePushDevice(personID: 17, token: token)
+        #expect(StubProtocol.requests.first?.httpMethod == "DELETE")
+    }
+
     @Test func listsPeopleWithBasicAuth() async throws {
         let api = client { _ in (200, #"{"users":[{"id":1,"name":"Alex","short_name":"ALX"}]}"#) }
         let people = try await api.people()

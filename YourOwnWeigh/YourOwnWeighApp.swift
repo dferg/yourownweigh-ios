@@ -4,6 +4,7 @@ import SwiftUI
 
 @main
 struct YourOwnWeighApp: App {
+    @UIApplicationDelegateAdaptor(PushDelegate.self) private var pushDelegate
     @State private var model = AppModel.shared
     @Environment(\.scenePhase) private var scenePhase
 

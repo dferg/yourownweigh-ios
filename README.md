@@ -57,6 +57,20 @@ Immediately. The phone is unlocked at that moment, so the write succeeds.
 A normal sync re-reads the last two weeks, which is also how deletions on the
 server are noticed. **Settings › Reload All Readings** re-reads everything.
 
+### Push wake-up (optional)
+
+If the server has the push feature and an Apple push key, it sends a silent push
+after each new weigh-in and the app syncs in the background, without being
+opened. This is the only part that involves a hosted service: the wake-up
+travels through Apple's push service. It carries no reading data; the app
+fetches readings from your server itself. Settings › Sync on New Weigh-In shows
+whether it is on. iOS may delay silent pushes and does not deliver them to an
+app that was force-quit, and the phone must be able to reach the server when it
+wakes.
+
+The push entitlement needs a paid Apple developer team. To build with a free
+personal team, remove `aps-environment` from `Config/YourOwnWeigh.entitlements`.
+
 ## Building
 
 1. Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` and set your

@@ -31,6 +31,14 @@ public enum APIError: Error, Equatable, Sendable {
 }
 
 /// Read-only client for YourOwnWeigh's Readings API.
+public enum PushEnvironment: String, Sendable {
+    case development, production
+}
+
+private struct PushReply: Decodable {
+    let push: String
+}
+
 public struct APIClient: Sendable {
     public static let username = "reader"
 
@@ -60,6 +68,36 @@ public struct APIClient: Sendable {
         } catch {
             switch error {
             case .notFound: throw .unsupportedServer
+            case .api(let error): throw error
+            }
+        }
+    }
+
+    /// Asks the server to wake this device when the person has a new reading.
+    /// Returns false when the server keeps the registration but has no push key.
+    /// Servers without the push feature throw `.unsupportedServer`.
+    public func registerPushDevice(
+        personID: Int, token: String, topic: String, environment: PushEnvironment
+    ) async throws(APIError) -> Bool {
+        let body = try? JSONEncoder().encode(["topic": topic, "environment": environment.rawValue])
+        do {
+            return try await send(
+                "PUT", "/api/users/\(personID)/push-devices/\(token)", body: body, as: PushReply.self
+            ).push == "enabled"
+        } catch {
+            switch error {
+            case .notFound: throw .unsupportedServer
+            case .api(let error): throw error
+            }
+        }
+    }
+
+    public func removePushDevice(personID: Int, token: String) async throws(APIError) {
+        do {
+            _ = try await send("DELETE", "/api/users/\(personID)/push-devices/\(token)", as: PushReply.self)
+        } catch {
+            switch error {
+            case .notFound: return
             case .api(let error): throw error
             }
         }
@@ -116,6 +154,12 @@ public struct APIClient: Sendable {
     private func get<T: Decodable>(
         _ path: String, query: [URLQueryItem] = [], as type: T.Type
     ) async throws(Failure) -> T {
+        try await send("GET", path, query: query, as: type)
+    }
+
+    private func send<T: Decodable>(
+        _ method: String, _ path: String, query: [URLQueryItem] = [], body: Data? = nil, as type: T.Type
+    ) async throws(Failure) -> T {
         guard var parts = URLComponents(url: configuration.baseURL, resolvingAgainstBaseURL: false) else {
             throw .api(.invalidData)
         }
@@ -123,6 +167,11 @@ public struct APIClient: Sendable {
         parts.queryItems = query.isEmpty ? nil : query
         guard let url = parts.url else { throw .api(.invalidData) }
         var request = URLRequest(url: url)
+        request.httpMethod = method
+        if let body {
+            request.httpBody = body
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
         let credentials = Data("\(Self.username):\(configuration.password)".utf8).base64EncodedString()
         request.setValue("Basic \(credentials)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")

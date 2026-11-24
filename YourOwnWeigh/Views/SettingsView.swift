@@ -60,6 +60,7 @@ struct SettingsView: View {
                 Section {
                     Button("Sync Now") { Task { await model.sync() } }
                     Button("Reload All Readings") { Task { await model.sync(full: true) } }
+                    LabeledContent("Sync on New Weigh-In", value: model.pushState.title)
                 } header: {
                     Text("Sync")
                 } footer: {
