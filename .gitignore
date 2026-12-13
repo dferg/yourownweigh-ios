@@ -7,3 +7,11 @@ xcuserdata/
 Config/Local.xcconfig
 *.xcresult
 build-sim/
+.swiftpm/
+project.xcworkspace/
+# Signing material and secrets never belong in the repo.
+*.p8
+*.p12
+*.cer
+*.mobileprovision
+.env

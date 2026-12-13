@@ -98,6 +98,11 @@ TEST_RUNNER_YOW_TEST_URL=http://127.0.0.1:18080 TEST_RUNNER_YOW_TEST_PASSWORD=..
   sync; `Health/` the HealthKit writer; `Views/` the SwiftUI screens.
 - `YourOwnWeighUITests/`: the end-to-end test.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem, see
+[SECURITY.md](SECURITY.md).
+
 ## License
 
-MIT.
+[MIT](LICENSE).
